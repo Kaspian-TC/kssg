@@ -1,5 +1,5 @@
 #!/bin/sh 
-err_msg() {
+errMsg() {
 	echo 2>&1 "[ERROR]" $@
 }
 
@@ -9,35 +9,49 @@ err_msg() {
 md_to_html() {
 	lowdown
 }
-# creates the html files in the right location
-generate_md() {
-	local filename=$1
-	echo "filename" "$1"
-	md_to_html < "$SRC/$filename" | cat > "$DST/${filename%.md}.html"
+
+makeBefore(){
+	echo "<html>\n"\
+	"<head></head>\n"\
+	"<body>\n"
 }
 
-copy_over() {
-	echo "$1" "isn't makrdown?!?!?"
+# creates the html files in the right location
+generateMd() {
+	local filepath="$1"
+	local html_body=$(md_to_html < "$SRC/$filepath" | cat) 
+	# 
+	#echo $html_body
+	# add before and after
+
+	local before_html=$(makeBefore)
+	local after_html="</body>\n</html>"
+
+	echo "$before_html" "$html_body" "$after_html" > "$DST/${filepath%.md}.html" 
+}
+
+copyOver() {
+	local filepath=$1
 }
 main() {
 	# check args == 2
-	test "$#" -ne 2 && err_msg "Needs 2 args!" && exit 1
+	test "$#" -ne 2 && errMsg "Needs 2 args!" && exit 1
 	# get source and destination (only global vars)
 	SRC=$1
 	DST=$2
 	# check if source exists
-	test ! -d "$SRC" && err_msg "Source directory doesn't exist" && exit 1
+	test ! -d "$SRC" && errMsg "Source directory doesn't exist" && exit 1
 	# create destination if it doesn't exist
 	mkdir -p "$DST" 
 	local src_file_list=$(ls "$SRC")
-	# check file list isn't empty
-	test -z "$src_file_list" && err_msg "No files in source directory" && exit 1
+	# check file list isn't empty
+	test -z "$src_file_list" && errMsg "No files in source directory" && exit 1
 	# filepath can also be a directory
 	for filepath in $src_file_list
 	do
 		case "$filepath" in 
-			*.md ) generate_md "$filepath" ;;
-			* ) copy_over "$filepath";;
+			*.md ) generateMd "$filepath" ;;
+			* ) copyOver "$filepath";;
 		esac
 		
 	done
