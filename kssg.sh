@@ -10,28 +10,35 @@ md_to_html() {
 	lowdown
 }
 
-makeBefore(){
-	echo "<html>\n"\
-	"<head></head>\n"\
-	"<body>\n"
-}
 
 # creates the html files in the right location
 generateMd() {
 	local filepath="$1"
-	local html_body=$(md_to_html < "$SRC/$filepath" | cat) 
-	# 
-	#echo $html_body
-	# add before and after
+	makeBefore(){
+		local title=$1
+		echo "<!DOCTYPE html>\n"\
+		"<html>\n"\
+		"<head>"\
+		"<title>"$title"</title>"\
+		"</head>\n"\
+		"<body>\n"
+	}
+	makeAfter(){
+		echo "</body>\n</html>"
+	}
 
-	local before_html=$(makeBefore)
-	local after_html="</body>\n</html>"
+	local html_body=$(md_to_html < "$SRC/$filepath" | cat) 
+	local basefilename=$(basename $filepath .md)
+	local before_html=$(makeBefore $basefilename)
+	local after_html=$(makeAfter)
 
 	echo "$before_html" "$html_body" "$after_html" > "$DST/${filepath%.md}.html" 
 }
 
 copyOver() {
 	local filepath=$1
+	echo "copying over" $filepath
+	cp -r "$SRC"/$filepath "$DST"/$filepath
 }
 main() {
 	# check args == 2
@@ -44,14 +51,14 @@ main() {
 	# create destination if it doesn't exist
 	mkdir -p "$DST" 
 	local src_file_list=$(ls "$SRC")
-	# check file list isn't empty
+	# check file list isn't empty
 	test -z "$src_file_list" && errMsg "No files in source directory" && exit 1
 	# filepath can also be a directory
 	for filepath in $src_file_list
 	do
 		case "$filepath" in 
 			*.md ) generateMd "$filepath" ;;
-			* ) copyOver "$filepath";;
+			* ) copyOver "$filepath";; # nested markdown isn't important
 		esac
 		
 	done
