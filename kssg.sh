@@ -19,7 +19,7 @@ generateMd() {
 		echo "<!DOCTYPE html>\n"\
 		"<html>\n"\
 		"<head>"\
-		"<title>"$title"</title>"\
+		"	<title>"$title"</title>"\
 		"</head>\n"\
 		"<body>\n"
 	}
